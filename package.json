@@ -1,0 +1,8 @@
+{
+  "name": "hub385-api",
+  "version": "1.0.0",
+  "dependencies": {
+    "pdf417-generator": "^1.1.0",
+    "pngjs": "^7.0.0"
+  }
+}
