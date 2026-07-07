@@ -1,6 +1,16 @@
 const { HUB3, PDF417 } = require('pdf417-generator');
 const { PNG } = require('pngjs');
 
+// Funkcija za uklanjanje hrvatskih dijakritičkih znakova (č, ć, ž, š, đ)
+function ukloniKvacice(str) {
+  if (!str) return '';
+  const mapa = {
+    'č': 'c', 'ć': 'c', 'ž': 'z', 'š': 's', 'đ': 'd',
+    'Č': 'C', 'Ć': 'C', 'Ž': 'Z', 'Š': 'S', 'Đ': 'D'
+  };
+  return String(str).replace(/[čćžšđČĆŽŠĐ]/g, m => mapa[m]);
+}
+
 // Pomoćna funkcija za crtanje PNG slike barkoda
 function generatePngBarcode(text) {
   const rects = [];
@@ -104,20 +114,20 @@ module.exports = (req, res) => {
       descriptionVal = String(description).trim();
     }
 
-    // Formatiranje podataka za biblioteku
+    // Formatiranje podataka za biblioteku (Sada svuda primjenjujemo ukloniKvacice)
     const paymentData = {
       amount: finalAmount,
-      payerName: String(payerName || 'Uplatitelj').substring(0, 30),
-      payerAddress: String(payerAddress || 'Adresa').substring(0, 27),
-      payerCity: String(payerCity || 'Grad').substring(0, 27),
-      recipientName: String(recipientName || 'Primatelj').substring(0, 25),
-      recipientAddr: String(recipientAddr || 'Adresa').substring(0, 25),
-      recipientCity: String(recipientCity || 'Grad').substring(0, 27),
+      payerName: ukloniKvacice(String(payerName || 'Uplatitelj')).substring(0, 30),
+      payerAddress: ukloniKvacice(String(payerAddress || 'Adresa')).substring(0, 27),
+      payerCity: ukloniKvacice(String(payerCity || 'Grad')).substring(0, 27),
+      recipientName: ukloniKvacice(String(recipientName || 'Primatelj')).substring(0, 25),
+      recipientAddr: ukloniKvacice(String(recipientAddr || 'Adresa')).substring(0, 25),
+      recipientCity: ukloniKvacice(String(recipientCity || 'Grad')).substring(0, 27),
       iban: finalIban,
       model: modelVal,
       callNumber: callNumberVal.substring(0, 22),
       purposeCode: String(purposeCode || 'OTHR').substring(0, 4),
-      description: descriptionVal.substring(0, 35)
+      description: ukloniKvacice(descriptionVal).substring(0, 35)
     };
 
     const formattedText = HUB3.format(paymentData);
@@ -128,7 +138,6 @@ module.exports = (req, res) => {
     res.status(200).send(pngBuffer);
 
   } catch (error) {
-    // U slučaju greške vrati generičku sliku umjesto rušenja
     console.error(error);
     const png = new PNG({ width: 350, height: 120 });
     for (let i = 0; i < png.data.length; i += 4) {
